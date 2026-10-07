@@ -55,7 +55,10 @@ status every three seconds while an authorized viewer page is visible.
 Conversions continue when the browser tab closes. GPU inference is not part
 of this change.
 
-Accounts with
+Keep
+the generator ingress private to the Container Apps environment. The viewer
+forwards only folder names and the authenticated operator identity; no image
+bytes pass through the browser. Accounts with
 role `admin` or `processor` can submit and track conversions. Other accounts
 and guests can continue ordinary image viewing. The default admin account
 already has the required role.
