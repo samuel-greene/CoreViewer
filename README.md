@@ -58,10 +58,10 @@ of this change.
 Keep
 the generator ingress private to the Container Apps environment. The viewer
 forwards only folder names and the authenticated operator identity; no image
-bytes pass through the browser. Accounts with
-role `admin` or `processor` can submit and track conversions. Other accounts
-and guests can continue ordinary image viewing. The default admin account
-already has the required role.
+bytes pass through the browser. Accounts with role `admin` or `processor` can
+submit and track conversions. The browser uses the server's permission response. Other viewer
+accounts remain limited to image viewing, and guest viewing still works when
+guest processing is disabled.
 
 The generator must run the matching manual API version. For coordinated
 cutover instructions, see [generator deployment](https://github.com/upstream/Azure-OME-tiff-generator/blob/main/docs/azure-deployment.md).
