@@ -7,6 +7,7 @@ The viewer combines a FastAPI service, libvips image processing, and OpenSeadrag
 ## Product capabilities
 
 - Browse TIFF and OME-TIFF files in a mounted scan library, including nested folders.
+- Search a PostgreSQL-backed image catalog by filename, specimen ID, plan ID, and administrator tags; filter by UTC date, uploader, and verification status.
 - Pan and zoom large pyramidal scans with on-demand JPEG tiles; no full-resolution browser download is required.
 - Inspect embedded OME metadata and companion `plan.json` / `ome-manifest.json` summaries alongside each scan.
 - Use temporary laser-pointer annotations, select a rectangular region, and export it as JPEG or TIFF.
@@ -21,19 +22,21 @@ The viewer combines a FastAPI service, libvips image processing, and OpenSeadrag
 
 ```text
 Browser (OpenSeadragon)
-        │ application requests
+        │
         ▼
-CoreView Online Viewer ──► mounted output scan library
-        │                         │
-        │ private job API          └─ on-demand TIFF region reads via libvips
-        ▼
-OME-TIFF generator ──────► mounted output scan library
+CoreView Online Viewer ──► PostgreSQL catalog
+        │                       ▲
+        │ on-demand tiles       │ indexed metadata
+        ▼                       │
+mounted output scan library ─► catalog worker
         ▲
-        │ selected folder names only
-mounted incoming scan library
+        │ generated images
+OME-TIFF generator ◄── Viewer job requests ◄── mounted incoming scan library
 ```
 
 The browser does not upload image bytes for conversion. The viewer validates each selected folder against the incoming mount and sends only its path and the requesting identity to the private generator service.
+
+The catalog stores paths, extracted metadata, administrator corrections, tags, provenance, and review history. Image bytes stay on Azure Files. Search results are text rows; no previews or thumbnails are stored or displayed. The existing viewer still renders tiles on demand after an image is opened.
 
 ## Quick start
 
@@ -67,6 +70,25 @@ uvicorn main:app --reload
 ```
 
 Open <http://127.0.0.1:8000>.
+
+## Catalog setup and rollout
+
+The optional catalog supports SQLite and PostgreSQL. Give the worker and viewer the same image library, and run one worker independently of the web replicas.
+
+Initialize, import, and validate the catalog with:
+
+```bash
+python -m scripts.catalog_worker init
+python -m scripts.catalog_worker once
+python -m scripts.catalog_worker validate
+python -m scripts.catalog_worker status
+```
+
+`validate` compares the image library with catalog records and reports discrepancies and metadata errors. Inspect representative records before relying on catalog search. A database outage produces an explicit catalog error.
+
+After initial validation, run one long-lived worker using the same container image with the command `python -m scripts.catalog_worker watch`. It rescans the completed-image share every three minutes by default. New files settle for 60 seconds before indexing. Failed directory walks do not mark files missing; a file is marked missing only after two complete scans at least 24 hours apart. An empty share with existing catalog records is treated as a scan failure. A confidently recognized rename retains the record; uncertain replacements receive a new unverified record. Incoming acquisition folders are not indexed.
+
+Every indexed image starts unverified. Administrators can correct specimen ID, plan ID, acquisition time, and free-form tags without modifying the TIFF or companion files. Original extracted fields and edit history remain in the record. Material source changes or corrections move a verified record to needs review. Authenticated generator submissions can identify an uploader only when a recorded job ID maps to a completed output path; guest or ambiguous jobs remain unknown. Ownership is nullable and not enforced in this release. All existing accounts, including guest, can search the same catalog. Before enabling private ownership in a future release, enforce it across search, info, tiles, downloads, crops, and legacy browsing routes.
 
 ## Conversion workflow
 
