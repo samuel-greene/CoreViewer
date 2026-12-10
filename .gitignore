@@ -43,7 +43,6 @@ models/
 *.svs
 *.ndpi
 *.czi
-*.png
 *.jpg
 *.jpeg
 *.log
