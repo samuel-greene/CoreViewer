@@ -4,6 +4,8 @@ A web viewer for large TIFF and OME-TIFF microscopy images, built with **FastAPI
 
 This public portfolio edition includes the application, regression tests, optional event infrastructure, and sanitized development history. A procedural demo makes the viewer usable without private data.
 
+![Project screenshot](images/screenshot.png)
+
 ## Features
 
 - Pan and zoom tiled, pyramidal TIFF and OME-TIFF images.
